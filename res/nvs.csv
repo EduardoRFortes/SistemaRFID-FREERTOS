@@ -1,6 +1,5 @@
 key,type,encoding,value
 CERTS,namespace,,
-tarnodePUB,file,string,/home/davi/projetos/SistemaRFID-FREERTOS/certs/client.crt
-tarnodePRIV,file,string,/home/davi/projetos/SistemaRFID-FREERTOS/certs/client.key
-tarnodeCHAIN,file,string,/home/davi/projetos/SistemaRFID-FREERTOS/certs/ca.crt
-
+tarnodePUB,file,string,certificados/tarnode.4/tarnode.4.controle.ufsm.crt.pem
+tarnodePRIV,file,string,certificados/tarnode.4/tarnode.4.controle.ufsm.key
+tarnodeCHAIN,file,string,certificados/ca_chain.crt.pem

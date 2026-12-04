@@ -24,7 +24,7 @@ void TaskPublicarMQTT(void *pvParameters);
 
 // ======= DECLARAÇÕES DE OBJETOS E VARIÁVEIS GLOBAIS =================
 
-WiFiClient espClient;
+WiFiClientSecure espClient;
 PubSubClient mqttClient(espClient);
 
 // OBJETOS DA BIBLIOTECA ROBUSTA (RFIDR200)
@@ -47,8 +47,8 @@ String CLIENT_KEY_PROGMEM;
 String MQTT_CA_CERT_PROGMEM;
 
 // OUTRAS CONSTANTES GLOBAIS
-const int PORTA_MQTT = 1883;
-const char *CLIENT_ID = "portal_ESP_02";
+const int PORTA_MQTT = 8883;
+const char *CLIENT_ID = "portal_ESP_02_davi";
 const char *TOPICO_MQTT = "/rfid/leituras";
 
 // DEFININDO O INTERVALO MÍNIMO ESTÁVEL DE LEITURA (200ms)
@@ -188,10 +188,10 @@ void TaskConectarMQTT(void *pvParameters)
   // Serial.println("CA CERT:");
   // Serial.println(ca_cert);
 
-  // espClient.setCACert(ca_cert);
+  espClient.setCACert(ca_cert);
   // espClient.setInsecure();
-  // espClient.setCertificate(client_cert);
-  // espClient.setPrivateKey(client_key);
+  espClient.setCertificate(client_cert);
+  espClient.setPrivateKey(client_key);
 
   // if (espClient.connect("172.22.48.145", 8883))
   // {
@@ -396,14 +396,15 @@ void setup()
 
   Serial.println("Iniciando: " __FILE__ " " __DATE__);
 
-  NVS_SSID = "nersec";
-  NVS_SENHA = "N3R5eC5c2025";
+  // NVS_SSID = "nersec";
+  // NVS_SENHA = "N3R5eC5c2025";
 
-  // NVS_SSID = "INFRA_CTISM";
-  // NVS_SENHA = "teste001";
+  NVS_SSID = "INFRA_CTISM";
+  NVS_SENHA = "teste001";
 
-  NVS_BROKER_MQTT = "172.22.48.145";
-  //: NVS_BROKER_MQTT = "mosquittoserver.controle.ufsm";
+  // NVS_BROKER_MQTT = "172.22.48.145";
+  NVS_BROKER_MQTT = "mosquittoserver.controle.ufsm";
+  // NVS_BROKER_MQTT = "172.22.170.5";
 
   preferences.begin("CERTS", true);
   CLIENT_CERT_PROGMEM = preferences.getString("tarnodePUB");
@@ -452,7 +453,7 @@ void setup()
 
   // rfidReader.setDemodulatorParameters(0x03, 0x06, 0x01B0);
   // rfidReader.setDemodulatorParameters(0x03, 0x06, 0x01B0);
-  rfidReader.setDemodulatorParameters(0x03, 0x06, 0x01B0);
+  rfidReader.setDemodulatorParameters(0x06, 0x07, 0x0180);
   rfidReader.setQueryParameters(1, 1, 1, 0);
   rfidReader.stopMultiplePolling();
 
