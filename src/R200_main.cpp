@@ -412,29 +412,13 @@ void setup()
   MQTT_CA_CERT_PROGMEM = preferences.getString("tarnodeCHAIN");
   preferences.end();
 
-  // Serial.printf("client.crt: %d bytes\n", CLIENT_CERT_PROGMEM.length());
-  // Serial.printf("client.crt: %d bytes\n", CLIENT_CERT_PROGMEM.length());
-  // Serial.printf("client.key: %d bytes\n", CLIENT_KEY_PROGMEM.length());
-  // Serial.printf("ca.crt: %d bytes\n", MQTT_CA_CERT_PROGMEM.length());
-
-  // Serial.println(CLIENT_CERT_PROGMEM.startsWith("-----BEGIN CERTIFICATE-----")
-  //                    ? "CLIENT CERT OK"
-  //                    : "CLIENT CERT INVALID");
-
-  // Serial.println(CLIENT_KEY_PROGMEM.startsWith("-----BEGIN")
-  //                    ? "CLIENT KEY OK"
-  //                    : "CLIENT KEY INVALID");
-
-  // Serial.println(MQTT_CA_CERT_PROGMEM.startsWith("-----BEGIN CERTIFICATE-----")
-  //                    ? "CA CERT OK"
-  //                    : "CA CERT INVALID");
+  MySerial.setRxBufferSize(1024);
   MySerial.begin(115200, SERIAL_8N1, 16, 17);
 
   wifiConectadoSemaphore = xSemaphoreCreateBinary();
   mqttConectadoSemaphore = xSemaphoreCreateBinary();
 
   rfidDataQueue = xQueueCreate(50, sizeof(char[30]));
-  // mqttCommandQueue = xQueueCreate(10, sizeof(MqttCommandMsg_t)); // <-- INICIALIZA NOVA FILA
 
   if (rfidReader.setTransmitPower(2600))
   {
@@ -451,19 +435,19 @@ void setup()
   // 0x01E0
   // 0x0210 (menos sensível, mais estável)
 
-  // rfidReader.setDemodulatorParameters(0x03, 0x06, 0x01B0);
-  // rfidReader.setDemodulatorParameters(0x03, 0x06, 0x01B0);
-  rfidReader.setDemodulatorParameters(0x06, 0x07, 0x0180);
+  rfidReader.setDemodulatorParameters(0x06, 0x07, 0x0150);
   rfidReader.setQueryParameters(1, 1, 1, 0);
   rfidReader.stopMultiplePolling();
 
   rfidReader.getWorkArea();
   configurarR200Padrao(rfidReader);
-  // mqttClient.setCallback(mqttCallback);
 
-  vTaskDelay(pdMS_TO_TICKS(200));
-  Serial.println("Comando de resgate enviado.");
   vTaskDelay(pdMS_TO_TICKS(2000));
+  rfidReader.getModuleConfig(CMD_GetWorkingChannel);
+  vTaskDelay(pdMS_TO_TICKS(2000));
+  rfidReader.getWorkArea();
+  vTaskDelay(pdMS_TO_TICKS(2000));
+  rfidReader.getModuleConfig(CMD_GetWorkArea);
 
   // xTaskCreatePinnedToCore(mqttCommandTask, "mqtt_cmd_task", 4096, NULL, 5, NULL, 1);
   xTaskCreatePinnedToCore(TaskConectarWiFi, "Conectar-WiFi", 4096, NULL, 5, NULL, 0);
@@ -533,7 +517,7 @@ void loop()
   while (MySerial.available() > 0)
   {
 
-    if (rfidReader.getResponse(responseBuffer, 256, 20))
+    if (rfidReader.getResponse(responseBuffer, 256, 100))
     {
 
       if (rfidReader.hasValidTag(responseBuffer))

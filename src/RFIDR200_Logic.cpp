@@ -1,5 +1,6 @@
 #include "RFIDR200.h"
 
+const char *getCommandName(R200_Command cmd);
 // Constructor para HardwareSerial
 // O '&' depois de HardwareSerial significa que estamos passando uma referência ao objeto.
 RFIDR200::RFIDR200(HardwareSerial &serial, uint32_t baudRate) : serial(serial), baudRate(baudRate) {}
@@ -466,6 +467,29 @@ void RFIDR200::setParameters()
     uint8_t epcOriginal[] = {0xE2, 0x80, 0x11, 0x91, 0xA5, 0x03, 0x00, 0x65, 0x3C, 0xF1, 0xCA, 0xA9};
 }
 
+void RFIDR200::getModuleConfig(R200_Command cmd)
+{
+    uint8_t command[] = {
+        R200_FrameHeader,
+        FrameType_Command,
+        cmd,
+        0x00,
+        0x00,
+        0x00,
+        R200_FrameEnd};
+    uint8_t buffer[32];
+
+    command[5] = calculateChecksum(command, sizeof(command));
+
+    sendCommand(command, sizeof(command));
+
+    if (getResponse(buffer, sizeof(buffer)))
+    {
+        size_t payloadLen = (static_cast<size_t>(buffer[3]) << 8) | buffer[4];
+        printHexArray(getCommandName(cmd), buffer, 5 + payloadLen + 2);
+    }
+}
+
 bool RFIDR200::
     readTagUserMemory()
 {
@@ -570,12 +594,19 @@ uint8_t RFIDR200::calculateChecksum(uint8_t *command, size_t length)
 
 bool RFIDR200::hasValidTag(uint8_t *response)
 {
+
     if (response[2] == 0xFF)
     {
         checkErrorCode(response[5]);
         return false;
     }
-    return true;
+
+    if (response[1] == 0x02 && response[2] == 0x22)
+    {
+        return true;
+    }
+
+    return false;
 }
 
 int RFIDR200::checkErrorCode(uint8_t code)
@@ -626,6 +657,7 @@ int RFIDR200::checkErrorCode(uint8_t code)
 void printHexArray(const char *prefix, const uint8_t *data, size_t length)
 {
     Serial.print(prefix);
+    Serial.print(": ");
     for (size_t i = 0; i < length; i++)
     {
         if (data[i] < 0x10)
@@ -636,8 +668,23 @@ void printHexArray(const char *prefix, const uint8_t *data, size_t length)
         Serial.print(' ');
         if (data[i] == 0xDD)
         {
-            printf("FIM");
+            Serial.print("FIM");
         }
     }
     Serial.println(); // Quebra de linha ao final
+}
+
+const char *getCommandName(R200_Command cmd)
+{
+    switch (cmd)
+    {
+    case CMD_GetModuleInfo:
+        return "CMD_GetModuleInfo";
+    case CMD_GetWorkingChannel:
+        return "Get Working Channel";
+    case CMD_GetWorkArea:
+        return "Get Work Area";
+    default:
+        return "CMD_Desconhecido";
+    }
 }
